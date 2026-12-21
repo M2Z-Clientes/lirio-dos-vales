@@ -1,0 +1,49 @@
+# Deploy em servidor (ex.: CloudPanel com site "Reverse Proxy").
+#
+#   cp .env.example .env     # preencha os valores do cliente
+#   docker compose up -d --build
+#
+# O Nginx do CloudPanel aponta para http://127.0.0.1:${HOST_PORT:-3000}.
+#
+# PUBLIC_* são gravadas no JavaScript durante o build: mudou uma, rode de novo
+# `docker compose up -d --build`. Segredos entram só em runtime (environment),
+# nunca como build arg — ficariam nas camadas da imagem.
+services:
+  site:
+    build:
+      context: .
+      args:
+        PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-}
+        PUBLIC_GTM_ID: ${PUBLIC_GTM_ID:-}
+        PUBLIC_SANITY_PROJECT_ID: ${PUBLIC_SANITY_PROJECT_ID:?defina PUBLIC_SANITY_PROJECT_ID no .env}
+        PUBLIC_SANITY_DATASET: ${PUBLIC_SANITY_DATASET:-production}
+        GHL_PIPELINE_STAGE_ID: ${GHL_PIPELINE_STAGE_ID:-}
+    image: site-${COMPOSE_PROJECT_NAME:-cliente}:latest
+    restart: unless-stopped
+    # Só localhost: a porta não pode ficar aberta na internet, senão contorna o
+    # Nginx e o SSL. Vários sites no mesmo servidor: uma HOST_PORT por cliente.
+    ports:
+      - "127.0.0.1:${HOST_PORT:-3000}:3000"
+    environment:
+      # Obrigatório: sem ele o boot.ts encerra o processo.
+      SANITY_API_READ_TOKEN: ${SANITY_API_READ_TOKEN:?defina SANITY_API_READ_TOKEN no .env}
+      # GoHighLevel (opcional: precisa de TOKEN e LOCATION_ID para ligar).
+      GHL_TOKEN: ${GHL_TOKEN:-}
+      GHL_LOCATION_ID: ${GHL_LOCATION_ID:-}
+      GHL_PIPELINE_ID: ${GHL_PIPELINE_ID:-}
+      GHL_PIPELINE_STAGE_ID: ${GHL_PIPELINE_STAGE_ID:-}
+      GHL_CF_FORM: ${GHL_CF_FORM:-contact.formulario}
+      GHL_CF_MSG: ${GHL_CF_MSG:-contact.mensagem}
+      # Lead por e-mail (opcional: precisa de API_KEY e TO para ligar).
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      RESEND_TO: ${RESEND_TO:-}
+      RESEND_FROM: ${RESEND_FROM:-}
+      # Diagnóstico: em produção fica desligado (o log carrega e-mail e telefone).
+      GHL_LOG: ${GHL_LOG:-}
+    # O Dockerfile já define HEALTHCHECK (/api/health); `docker compose ps`
+    # mostra "healthy" quando o site está no ar.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
