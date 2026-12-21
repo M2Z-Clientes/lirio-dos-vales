@@ -1,0 +1,15 @@
+---
+/**
+ * Script clássico, `defer`, servido de `public/`.
+ *
+ * `is:inline` mantém a tag como está: o Astro não empacota nem troca o `src`,
+ * e a palavra `defer` chega ao navegador. É o caminho para o arquivo de
+ * `public/` gerado no build (ver `astro.config.mjs`).
+ *
+ * Quem usa: o clique de rastreamento (`/tracking.js`, gerado de
+ * `src/tracking.ts`). Script pequeno, não deve disputar o primeiro paint.
+ */
+const { src } = Astro.props;
+---
+
+<script is:inline defer src={src}></script>

@@ -1,0 +1,116 @@
+---
+import { stegaClean } from "@sanity/client/stega";
+import type { Content } from "@/sanity/content";
+import CardGrid from "./blocks/CardGrid.astro";
+import ContactInfo from "./blocks/ContactInfo.astro";
+import Cta from "./blocks/Cta.astro";
+import FeatureGrid from "./blocks/FeatureGrid.astro";
+import FormSection from "./blocks/FormSection.astro";
+import Gallery from "./blocks/Gallery.astro";
+import Hero from "./blocks/Hero.astro";
+import LogoCloud from "./blocks/LogoCloud.astro";
+import Testimonials from "./blocks/Testimonials.astro";
+import TextImage from "./blocks/TextImage.astro";
+import type { Sections } from "./sections";
+import { indiceDoTitulo } from "./tituloPrincipal";
+
+/**
+ * Monta a página a partir das seções do Sanity. Home, Página e Landing page
+ * passam por aqui: a mesma lista de blocos, a mesma ordem, o mesmo visual.
+ *
+ * **É `.astro`, não ilha.** A página inteira sai no HTML do servidor — título,
+ * imagem, texto —, sem hidratar nada: a seção que precisa de interação (o
+ * formulário, o carrossel de depoimentos) desce como ilha React própria
+ * (`blocks/FormSection.astro`, `blocks/Testimonials.astro`).
+ *
+ * O primeiro bloco recebe `prioridade` (imagem sem lazy), e a primeira seção
+ * com título vira o `<h1>` (ver `tituloPrincipal.ts`).
+ *
+ * Bloco novo: componente em `blocks/<Nome>.astro`, um import no topo, um `case`
+ * no `switch` abaixo, o membro em `pageBuilder.ts` e a projeção em `queries.ts`.
+ */
+
+type Props = {
+	sections: Sections | null | undefined;
+};
+
+type OpcoesBloco = {
+	/** Primeira seção: imagem sem lazy, `fetchPriority` alto. */
+	prioridade?: boolean;
+	/** Esta seção é o `<h1>` da página. */
+	tituloPrincipal?: boolean;
+};
+
+const { sections } = Astro.props;
+const secoes = (sections ?? []) as Sections;
+const titulo = indiceDoTitulo(secoes);
+---
+
+{
+	secoes.map((section, index) => {
+		const opcoes: OpcoesBloco = {
+			prioridade: index === 0,
+			// A primeira seção COM título vira o `<h1>`, mesmo que não seja o
+			// Destaque: senão uma página que abre com outro bloco fica sem h1.
+			tituloPrincipal: index === titulo,
+		};
+		const bloco = (() => {
+		switch (section._type) {
+			case "hero":
+				return (
+					<Hero
+						{...section}
+						prioridade={opcoes.prioridade}
+						tituloPrincipal={opcoes.tituloPrincipal}
+					/>
+				);
+			case "textImage":
+				return (
+					<TextImage {...section} tituloPrincipal={opcoes.tituloPrincipal} />
+				);
+			case "cardGrid":
+				return (
+					<CardGrid {...section} tituloPrincipal={opcoes.tituloPrincipal} />
+				);
+			case "featureGrid":
+				return (
+					<FeatureGrid {...section} tituloPrincipal={opcoes.tituloPrincipal} />
+				);
+			case "cta":
+				return <Cta {...section} tituloPrincipal={opcoes.tituloPrincipal} />;
+			case "gallery":
+				return (
+					<Gallery {...section} tituloPrincipal={opcoes.tituloPrincipal} />
+				);
+			case "logoCloud":
+				return (
+					<LogoCloud {...section} tituloPrincipal={opcoes.tituloPrincipal} />
+				);
+			case "testimonials":
+				return (
+					<Testimonials {...section} tituloPrincipal={opcoes.tituloPrincipal} />
+				);
+			case "formSection":
+				return (
+					<FormSection {...section} tituloPrincipal={opcoes.tituloPrincipal} />
+				);
+			case "contactInfo":
+				return (
+					<ContactInfo {...section} tituloPrincipal={opcoes.tituloPrincipal} />
+				);
+			default:
+				return null;
+		}
+		})();
+		// Âncora: só envolve quando o editor deu um nome. `scroll-mt` deixa o
+		// título livre do cabeçalho preso no topo.
+		const ancora = stegaClean(section.anchorId);
+		return ancora ? (
+			<div id={ancora} class="scroll-mt-20">
+				{bloco}
+			</div>
+		) : (
+			bloco
+		);
+	})
+}

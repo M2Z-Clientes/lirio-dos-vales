@@ -1,0 +1,4 @@
+# O runner de teste não lê o `.env.local`: o preload garante as variáveis
+# públicas que `sanity/env.ts` exige ao ser importado por um componente.
+[test]
+preload = ["./test/ambiente.ts"]

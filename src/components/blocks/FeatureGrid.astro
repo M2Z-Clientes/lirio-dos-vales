@@ -1,0 +1,45 @@
+---
+import type { Content } from "@/sanity/content";
+import Icone from "../Icone.astro";
+import type { SectionOf } from "../sections";
+import Secao from "./Secao.astro";
+import SecaoCabecalho from "./SecaoCabecalho.astro";
+import { stegaClean } from "@sanity/client/stega";
+
+/** Diferenciais: um ícone da marca, o título e uma frase, em três colunas. */
+
+type Props = Content<SectionOf<"featureGrid">> & { tituloPrincipal?: boolean };
+
+const { eyebrow, heading, text, items, touch, spacing, tituloPrincipal } =
+	Astro.props;
+---
+
+<Secao touch={touch} spacing={spacing}>
+	<SecaoCabecalho
+		eyebrow={eyebrow}
+		heading={heading}
+		text={text}
+		touch={touch}
+		center
+		tituloPrincipal={tituloPrincipal}
+	/>
+	<div class="mx-auto -mt-4 mb-16 h-px w-24 bg-accent/50" aria-hidden="true">
+	</div>
+	<ul class="escalonado grid list-none gap-x-10 gap-y-14 p-0 sm:grid-cols-2 lg:grid-cols-3">
+		{
+			(items ?? []).map((item, indice) => (
+				<li class="group text-center" style={`--i:${indice % 3}`}>
+					<span class="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-background text-accent shadow-md motion-safe:transition-transform motion-safe:duration-500 group-hover:-translate-y-1.5 group-hover:shadow-lg">
+						<Icone nome={stegaClean(item.icon) ?? "estrelas"} class="h-8 w-8" />
+					</span>
+					<h3 class="mt-6 text-h4 font-normal">{item.title}</h3>
+					{item.text && (
+						<p class="mx-auto mt-3 max-w-xs text-small leading-relaxed text-muted-foreground">
+							{item.text}
+						</p>
+					)}
+				</li>
+			))
+		}
+	</ul>
+</Secao>

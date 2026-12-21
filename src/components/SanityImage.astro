@@ -1,0 +1,51 @@
+---
+import type { SanityImageCrop, SanityImageHotspot } from "@/sanity/types";
+import { atributosDaImagem } from "./imagemProps";
+
+/**
+ * Imagem do Sanity.
+ *
+ * `.astro`, não React: a imagem sai no HTML do servidor com `width`, `height`,
+ * `alt`, `sizes` e `srcset` — o navegador reserva o espaço antes de baixar o
+ * arquivo e escolhe o degrau certo, e nada disso depende de JavaScript.
+ *
+ * A regra de `srcset` (quais larguras, o recorte, o `sizes` → largura) mora em
+ * `sanity/image.ts` e `imagemProps.ts`: um lugar só, para o `.astro` e a ilha
+ * React desenharem igual.
+ */
+
+export type SanityImageValue = {
+	asset?: { _ref?: string; _id?: string } | null;
+	hotspot?: SanityImageHotspot;
+	crop?: SanityImageCrop;
+	alt?: string | null;
+};
+
+type Props = {
+	image: SanityImageValue | null | undefined;
+	/** Largura que a imagem ocupa na tela — o navegador escolhe o tamanho certo a partir dela. */
+	sizes: string;
+	className?: string;
+	priority?: boolean;
+};
+
+const { image, sizes, className, priority } = Astro.props;
+const attrs = atributosDaImagem({ image, sizes, priority, className });
+---
+
+{
+	attrs && (
+		<img
+			src={attrs.src}
+			srcset={attrs.srcset}
+			sizes={attrs.sizes}
+			width={attrs.width}
+			height={attrs.height}
+			alt={attrs.alt}
+			class={attrs.className}
+			loading={attrs.loading}
+			fetchpriority={attrs.fetchpriority}
+			decoding="async"
+		/>
+	)
+}

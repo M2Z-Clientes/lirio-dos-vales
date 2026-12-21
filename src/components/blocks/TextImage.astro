@@ -1,0 +1,106 @@
+---
+import { stegaClean } from "@sanity/client/stega";
+import type { Content } from "@/sanity/content";
+import RichText from "../RichText.astro";
+import SanityImage from "../SanityImage.astro";
+import SanityLink from "../SanityLink.astro";
+import type { SectionOf } from "../sections";
+import Secao from "./Secao.astro";
+
+/**
+ * Texto de um lado, imagem do outro. Dois formatos da imagem (`variant`):
+ * **arco** — topo redondo, com uma moldura dourada deslocada atrás — e
+ * **cartão** — cantos suaves e sombra. O lado da imagem é do editor.
+ *
+ * No formato cartão o rótulo vira uma pílula; no arco, o rótulo dourado de
+ * sempre.
+ */
+
+type Props = Content<SectionOf<"textImage">> & { tituloPrincipal?: boolean };
+
+const {
+	eyebrow,
+	heading,
+	body,
+	image,
+	variant,
+	imagePosition,
+	cta,
+	touch,
+	spacing,
+	tituloPrincipal,
+} = Astro.props;
+
+const Titulo = tituloPrincipal ? "h1" : "h2";
+const cartao = stegaClean(variant) === "cartao";
+const imagemADireita = stegaClean(imagePosition) === "right";
+---
+
+<Secao touch={touch} spacing={spacing}>
+	<div class="grid items-center gap-12 lg:grid-cols-2 lg:gap-20">
+		{
+			image && (
+				<div class={imagemADireita ? "lg:order-last" : ""}>
+					{cartao ? (
+						<div class="secao-parallax aspect-[4/3] overflow-hidden rounded-2xl bg-secondary shadow-2xl">
+							<SanityImage
+								image={image}
+								sizes="(min-width: 1024px) 560px, 92vw"
+								className="h-full w-full object-cover"
+							/>
+						</div>
+					) : (
+						<div class="relative mx-auto w-full max-w-md">
+							<div
+								class="arco absolute inset-0 translate-x-4 translate-y-4 border border-accent/70"
+								aria-hidden="true"
+							>
+							</div>
+							<div class="arco secao-parallax relative aspect-[3/4] overflow-hidden bg-secondary shadow-xl">
+								<SanityImage
+									image={image}
+									sizes="(min-width: 1024px) 448px, 90vw"
+									className="h-full w-full object-cover"
+								/>
+							</div>
+						</div>
+					)}
+				</div>
+			)
+		}
+		<div>
+			{
+				eyebrow &&
+					(cartao ? (
+						<p class="m-0 inline-block rounded-full bg-surface px-4 py-2 text-xs font-semibold tracking-[0.12em] text-muted-foreground uppercase shadow-sm">
+							{eyebrow}
+						</p>
+					) : (
+						<p class="eyebrow m-0">{eyebrow}</p>
+					))
+			}
+			{
+				heading && (
+					<Titulo class={`text-h2 leading-tight ${eyebrow ? "mt-5" : ""}`}>
+						{heading}
+					</Titulo>
+				)
+			}
+			{
+				!cartao && heading && (
+					<div class="mt-6 h-px w-16 bg-accent/60" aria-hidden="true" />
+				)
+			}
+			<RichText
+				value={body as never}
+				className="mt-6 text-body text-muted-foreground [&_strong]:font-semibold [&_strong]:text-foreground"
+			/>
+			<SanityLink
+				link={cta}
+				elementType="secao"
+				whatsappElementType="whatsapp_hero"
+				className="mt-4 inline-block rounded-full bg-primary px-8 py-3.5 text-sm font-semibold tracking-[0.1em] text-primary-foreground uppercase transition hover:opacity-90"
+			/>
+		</div>
+	</div>
+</Secao>

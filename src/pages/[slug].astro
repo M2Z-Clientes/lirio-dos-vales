@@ -1,0 +1,48 @@
+---
+import NotFoundView from "@/components/NotFoundView.astro";
+import PageBuilder from "@/components/PageBuilder.astro";
+import type { Sections } from "@/components/sections";
+import Layout from "@/layouts/Layout.astro";
+import { draftOf } from "@/sanity/draft";
+import { loadQuery } from "@/sanity/load";
+import { pageMetadata } from "@/sanity/metadata";
+import { PAGE_QUERY, SETTINGS_QUERY } from "@/sanity/queries";
+import { hrefFor } from "@/sanity/routes";
+import type { PAGE_QUERY_RESULT, SETTINGS_QUERY_RESULT } from "@/sanity/types";
+
+const { slug } = Astro.params;
+if (!slug) return Astro.redirect("/404");
+
+const draft = draftOf(Astro.cookies);
+const { data: page } = await loadQuery<PAGE_QUERY_RESULT>({
+	query: PAGE_QUERY,
+	params: { slug },
+	...draft,
+});
+if (!page) Astro.response.status = 404;
+
+const settings = page
+	? null
+	: (
+			await loadQuery<SETTINGS_QUERY_RESULT>({
+				query: SETTINGS_QUERY,
+				stega: false,
+			})
+		).data;
+const meta = await pageMetadata({
+	seo: page?.seo,
+	title: page?.title,
+	path: page ? (hrefFor(page) ?? `/${slug}`) : Astro.url.pathname,
+	origem: Astro.url.origin,
+});
+---
+
+<Layout meta={meta}>
+  {
+    page?.sections ? (
+      <PageBuilder sections={page.sections as Sections} />
+    ) : (
+      <NotFoundView title={settings?.notFoundTitle} text={settings?.notFoundText} />
+    )
+  }
+</Layout>

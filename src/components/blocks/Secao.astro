@@ -1,0 +1,57 @@
+---
+import { stegaClean } from "@sanity/client/stega";
+import { atributosDaSecao, CONTEUDO, corDaSecao, secao } from "@/lib/secao";
+
+/**
+ * Casca de uma seção: fundo, respiro e largura, do design system.
+ *
+ * Todo bloco passa por aqui. Componente de bloco não escreve `bg-black`,
+ * `py-16` nem `max-w-5xl` no lugar — ele escolhe o tom no Sanity e usa estas
+ * classes.
+ *
+ * A entrada ao rolar é CSS (`animation-timeline: view()`), sem JavaScript e sem
+ * biblioteca: ver `globals.css`. O `data-motion` só escolhe o deslocamento —
+ * `subir` (padrão) ou `lateral` — e a seção entra uma vez, ao aparecer.
+ *
+ * Não é ilha: a seção é servidor puro. O que precisa de interação (formulário)
+ * desce como ilha React própria.
+ */
+type Props = {
+	touch?: string | null;
+	spacing?: string | null;
+	id?: string;
+	/** `lateral` desliza da esquerda; `none` desliga nesta seção. */
+	motion?: "subir" | "lateral" | "none";
+	/**
+	 * Seção de tela cheia (a abertura de página): só o tom, sem respiro e sem
+	 * a largura do site — quem usa desenha o próprio miolo. Nunca anima: está na
+	 * primeira dobra.
+	 */
+	cheia?: boolean;
+};
+
+const { touch, spacing, id, motion = "subir", cheia = false } = Astro.props;
+const anima = !cheia && motion !== "none";
+
+const classes = cheia
+	? `${corDaSecao(stegaClean(touch))} relative`
+	: `${secao({ touch: stegaClean(touch), spacing: stegaClean(spacing) })}${anima ? " secao-entra" : ""}`;
+---
+
+<section
+	id={id}
+	{...atributosDaSecao(stegaClean(touch))}
+	data-motion={anima ? motion : undefined}
+	data-entrada={anima ? "pendente" : undefined}
+	class={classes}
+>
+	{
+		cheia ? (
+			<slot />
+		) : (
+			<div class={CONTEUDO}>
+				<slot />
+			</div>
+		)
+	}
+</section>

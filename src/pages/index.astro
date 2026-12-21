@@ -1,0 +1,33 @@
+---
+import PageBuilder from "@/components/PageBuilder.astro";
+import type { Sections } from "@/components/sections";
+import Layout from "@/layouts/Layout.astro";
+import { draftOf } from "@/sanity/draft";
+import { loadQuery } from "@/sanity/load";
+import { pageMetadata } from "@/sanity/metadata";
+import { HOME_QUERY } from "@/sanity/queries";
+import type { HOME_QUERY_RESULT } from "@/sanity/types";
+
+/**
+ * O conteúdo é carregado aqui (servidor) e montado pelo `PageBuilder.astro` no
+ * mesmo lugar: o HTML sai pronto, sem ilha. Só o formulário, se houver, hidrata.
+ */
+const draft = draftOf(Astro.cookies);
+const { data: home } = await loadQuery<HOME_QUERY_RESULT>({
+	query: HOME_QUERY,
+	...draft,
+});
+const meta = await pageMetadata({ seo: home?.seo, path: "/", origem: Astro.url.origin, suffix: false });
+---
+
+<Layout meta={meta}>
+  {
+    home?.sections ? (
+      <PageBuilder sections={home.sections as Sections} />
+    ) : (
+      <p class="mx-auto max-w-site px-4 py-24 text-center">
+        A home ainda não foi publicada. Edite em <a href="/studio" class="underline">/studio</a>.
+      </p>
+    )
+  }
+</Layout>

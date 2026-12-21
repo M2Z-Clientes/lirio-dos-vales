@@ -1,0 +1,601 @@
+@import "tailwindcss";
+
+/**
+ * Os tokens do design system. Vivem **no código**: a marca se troca aqui, com
+ * deploy, e não no Studio.
+ *
+ * Marca do Recanto Lírio dos Vales: ameixa (cabeçalho, rodapé, botões), dourado
+ * (rótulos, detalhes, ícones) e papel creme. Componente não escreve cor solta:
+ * usa `bg-primary`, `text-accent`, `border-border`, `rounded-card`,
+ * `font-heading`, `max-w-site`. Cor nova entra neste bloco.
+ */
+@font-face {
+  font-family: "Outfit";
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url("/fonts/outfit-latin.woff2") format("woff2");
+}
+
+@theme {
+  --color-primary: #34212d;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #f1ebe2;
+  --color-secondary-foreground: #1c2430;
+  --color-accent: #c5a880;
+  --color-accent-foreground: #ffffff;
+  --color-background: #faf7f2;
+  --color-surface: #ffffff;
+  --color-surface-foreground: #1c2430;
+  --color-foreground: #1c2430;
+  --color-muted-foreground: #5b6270;
+  --color-border: #e8e0d4;
+  --color-header: #34212d;
+  --color-header-foreground: #c5a880;
+  --color-footer: #34212d;
+  --color-footer-foreground: #ffffff;
+  /* Fundo escuro da abertura de página, antes (e por baixo) da foto. */
+  --color-ink: #080d17;
+  --color-whatsapp: #25d366;
+
+  --font-heading: "Outfit", system-ui, sans-serif;
+  --font-body: "Outfit", system-ui, sans-serif;
+
+  /*
+   * Escala fluida: o texto cresce junto com a tela, sem salto brusco no
+   * breakpoint. Entra no `@theme` para o Tailwind gerar `text-h2`, `text-small`…
+   * — no `:root` só funcionaria por `var()`.
+   */
+  --text-display: clamp(2.5rem, 1.2rem + 5.2vw, 5rem);
+  --text-h2: clamp(1.9rem, 1.3rem + 2.4vw, 3rem);
+  --text-h3: clamp(1.25rem, 1.05rem + 0.9vw, 1.65rem);
+  --text-h4: clamp(1.05rem, 1rem + 0.35vw, 1.25rem);
+  --text-lead: clamp(1.05rem, 0.98rem + 0.5vw, 1.3rem);
+  --text-body: clamp(0.95rem, 0.92rem + 0.2vw, 1.05rem);
+  --text-small: 0.875rem;
+  --text-eyebrow: 0.8125rem;
+
+  --radius-card: 0.5rem;
+  --container-site: 1240px;
+}
+
+/* Estes valores são os do site. Trocar a marca é editar este bloco. */
+:root {
+  --color-primary: var(--primary, #34212d);
+  --color-primary-foreground: var(--primary-foreground, #ffffff);
+  --color-secondary: var(--secondary, #f1ebe2);
+  --color-secondary-foreground: var(--secondary-foreground, #1c2430);
+  --color-accent: var(--accent, #c5a880);
+  --color-accent-foreground: var(--accent-foreground, #ffffff);
+  --color-background: var(--background, #faf7f2);
+  --color-surface: var(--surface, #ffffff);
+  --color-surface-foreground: var(--surface-foreground, #1c2430);
+  --color-foreground: var(--foreground, #1c2430);
+  --color-muted-foreground: var(--muted-foreground, #5b6270);
+  --color-border: var(--border, #e8e0d4);
+  --color-header: var(--header, #34212d);
+  --color-header-foreground: var(--header-foreground, #c5a880);
+  --color-footer: var(--footer, #34212d);
+  --color-footer-foreground: var(--footer-foreground, #ffffff);
+  --color-ink: var(--ink, #080d17);
+  --color-whatsapp: var(--whatsapp, #25d366);
+
+  --font-heading: var(--heading-font, "Outfit", system-ui, sans-serif);
+  --font-body: var(--body-font, "Outfit", system-ui, sans-serif);
+
+  /* A escala e a mesma do `@theme`: aqui só para quem lê por `var()`. */
+  --text-display: clamp(2.5rem, 1.2rem + 5.2vw, 5rem);
+  --text-h2: clamp(1.9rem, 1.3rem + 2.4vw, 3rem);
+  --text-h3: clamp(1.25rem, 1.05rem + 0.9vw, 1.65rem);
+  --text-h4: clamp(1.05rem, 1rem + 0.35vw, 1.25rem);
+  --text-lead: clamp(1.05rem, 0.98rem + 0.5vw, 1.3rem);
+  --text-body: clamp(0.95rem, 0.92rem + 0.2vw, 1.05rem);
+  --text-small: 0.875rem;
+  --text-eyebrow: 0.8125rem;
+
+  --radius-card: var(--raio, 0.5rem);
+  --container-site: var(--largura-site, 1240px);
+}
+
+body {
+  background-color: var(--color-background);
+  color: var(--color-foreground);
+  font-family: var(--font-body);
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-heading);
+}
+
+/*
+ * Entrada das seções ao rolar.
+ *
+ * Nada de biblioteca de animação: `animation-timeline: view()` roda na thread
+ * do compositor, sem JavaScript e sem listener de scroll. Onde o navegador não
+ * suporta, a seção simplesmente aparece — o JS em `Secao.tsx` só cobre o caso
+ * "visível na primeira dobra", que o scroll-driven não resolve sozinho.
+ *
+ * A animação é opt-in pela classe `.secao-entra`, aplicada por `Secao`.
+ */
+@keyframes entrar {
+  from {
+    opacity: 0;
+    /* Deslocamento discreto: sobe e vem levemente da esquerda. Grande demais
+       vira "site animado"; 14px lê como fluidez. */
+    transform: translate3d(-14px, 18px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes entrar-lateral {
+  from {
+    opacity: 0;
+    transform: translate3d(-24px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.secao-entra {
+  /*
+   * Longhands, nao shorthand: o minificador colapsa `animation:` junto com
+   * `animation-timeline` numa linha so, e a declaracão resultante é inválida.
+   * Separado, cada navegador aplica o que entende.
+   */
+  animation-name: entrar;
+  animation-duration: 1ms;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+  animation-timeline: view();
+  animation-range: entry 10% cover 30%;
+}
+
+/* A variante lateral é só o deslocamento; a duração é a mesma. */
+.secao-entra[data-motion="lateral"] {
+  animation-name: entrar-lateral;
+}
+
+/*
+ * Rede de segurança da entrada das seções.
+ *
+ * `@supports` responde "entendo a sintaxe", não "consigo executar". O WebView
+ * do Instagram/Facebook (e Chrome mobile antigo) anuncia `animation-timeline:
+ * view()` e não progride o timeline: o CSS não esconde, o JS não arma o
+ * fallback, e a animação fica presa no `from` (`opacity: 0`) — seção branca
+ * para sempre.
+ *
+ * O `data-entrada` fecha esse buraco: nasce `pendente` em toda seção animada, e
+ * o `Layout` o troca por `visivel` no `IntersectionObserver` **e** num timer de
+ * segurança. Este seletor vive fora de qualquer `@supports`, então vale nos
+ * três mundos: timeline funcionando (nada muda), timeline travado (o observer
+ * revela) e JS quebrado (o timer revela).
+ */
+.secao-entra[data-entrada="visivel"] {
+  opacity: 1 !important;
+  transform: none !important;
+  animation: none !important;
+}
+
+/*
+ * Sem suporte a scroll-driven, o JS marca `.secao-visivel` quando a seção entra
+ * na viewport. É o fallback mínimo — e desligado para quem pediu menos movimento.
+ */
+@supports not (animation-timeline: view()) {
+  .js .secao-entra:not(.secao-visivel) {
+    opacity: 0;
+  }
+  .js .secao-entra {
+    transition:
+      opacity 0.5s ease-out,
+      transform 0.5s ease-out;
+    /* Mesmo deslocamento do keyframe: sobe e vem levemente da esquerda. */
+    transform: translate3d(-14px, 18px, 0);
+  }
+  .js .secao-entra[data-motion="lateral"] {
+    transform: translate3d(-24px, 0, 0);
+  }
+  .js .secao-entra.secao-visivel {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/*
+ * Parallax leve.
+ *
+ * Só a imagem do Destaque se desloca, e só um pouco: o texto fica parado para
+ * não perder legibilidade. Usa `animation-timeline: view()` (mesma técnica da
+ * entrada), então não há listener de scroll nem `background-attachment: fixed`,
+ * que não funciona no iOS.
+ *
+ * A imagem já está em `overflow: hidden` no container, então o deslocamento não
+ * cria barra de rolagem.
+ */
+@keyframes parallax {
+  from {
+    transform: translate3d(0, -6%, 0) scale(1.08);
+  }
+  to {
+    transform: translate3d(0, 6%, 0) scale(1.08);
+  }
+}
+
+.secao-parallax img {
+  animation-name: parallax;
+  animation-duration: 1ms;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+  animation-timeline: view();
+  animation-range: cover 0% cover 100%;
+  will-change: transform;
+}
+
+/*
+ * Faixa de marcas em rolagem contínua (`LogoCloud`).
+ *
+ * A lista é duplicada **uma vez** no componente para o laço fechar sem salto, e
+ * a cópia é `aria-hidden`. Só CSS: nenhuma linha de JavaScript.
+ */
+.marquee {
+  overflow: hidden;
+  /* A borda some nas pontas, para a marca não cortar no seco. */
+  mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    black 8%,
+    black 92%,
+    transparent 100%
+  );
+}
+
+.marquee__rail {
+  display: flex;
+  width: max-content;
+  /*
+   * A faixa se move por conta própria, mas só para quem aceita movimento:
+   * para os outros ela nasce parada, sem esperar a animação terminar de
+   * declarar — o fim da regra está em `@media (prefers-reduced-motion: no-preference)`.
+   */
+  animation-name: marquee;
+  /*
+   * Longhands, não shorthand: o minificador colapsa `animation:` junto com
+   * outras declarações numa linha inválida (mesma armadilha do `secao-entra`).
+   */
+  animation-duration: 40s;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  animation-play-state: paused;
+}
+
+.marquee__track {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: clamp(2.5rem, 5vw, 5rem);
+  margin: 0;
+  padding: 0 clamp(2.5rem, 5vw, 5rem) 0 0;
+  list-style: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .marquee__rail {
+    animation-play-state: running;
+    will-change: transform;
+  }
+}
+
+/* Pausa no hover: dá tempo de ler o nome de uma marca específica. */
+@media (hover: hover) and (pointer: fine) {
+  .marquee:hover .marquee__rail {
+    animation-play-state: paused;
+  }
+}
+
+.marquee__item {
+  display: flex;
+  flex: none;
+  align-items: center;
+  /* Altura fixa: logo e wordmark alinham na mesma linha de base. */
+  height: 3rem;
+  white-space: nowrap;
+}
+
+/*
+ * Caixa do logo.
+ *
+ * Duas armadilhas, ambas testadas no navegador:
+ *
+ * 1. `height: 100%` + `max-width` → a largura vence e a imagem estoura a linha
+ *    (um logo largo virava 99px de altura numa caixa de 48px: cortado ao meio).
+ * 2. `max-height: 100%` + `width: auto` → a porcentagem resolve contra uma
+ *    altura **indefinida** (o item é flex, sem altura própria), então o
+ *    navegador ignora o limite e só a largura manda. Mesmo corte.
+ *
+ * Por isso a altura é explícita, em px, e a largura decorre dela. `max-width`
+ * entra como guarda para o logo muito largo (7:1) não dominar a faixa. Com
+ * altura fixa, `object-fit` não é nem necessário — a proporção já vem da marca.
+ */
+.marquee__item img {
+  height: 3rem;
+  width: auto;
+  max-width: 9rem;
+  object-fit: contain;
+}
+
+@keyframes marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+/*
+ * Rótulo de seção (`eyebrow`): caixa alta, bem espaçado, em dourado.
+ *
+ * O traço antes do texto é `::before` e não um caractere: assim não entra no
+ * texto lido pelo leitor de tela nem no `copy/paste`. Aqui ele fica de fora —
+ * o Recanto abre as seções só com o rótulo —, mas a regra existe para a marca
+ * que quiser o traço: basta dar `width` ao `::before`.
+ */
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--font-heading);
+  font-size: var(--text-eyebrow);
+  font-weight: 600;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.eyebrow::before {
+  content: "";
+  flex: none;
+  width: 0;
+  height: 1px;
+  background-color: var(--color-accent);
+}
+
+/* Rótulo sobre foto escura (a abertura de página): branco, não dourado. */
+.eyebrow.eyebrow--claro {
+  color: var(--color-primary-foreground);
+}
+
+/*
+ * "Ver mais" da galeria, sem JavaScript: o checkbox (`.galeria-toggle`, só para
+ * leitor de tela) abre as fotos extras e some com o botão. As fotos extras já
+ * estão no HTML — só escondidas.
+ */
+.galeria-extra {
+  display: none;
+}
+
+.galeria-toggle:checked ~ [data-galeria] .galeria-extra {
+  display: list-item;
+}
+
+/* Modal da galeria: a página atrás não rola enquanto a foto está aberta. */
+body:has(dialog.galeria-modal[open]) {
+  overflow: hidden;
+}
+
+.galeria-toggle:checked ~ .galeria-mais-wrap {
+  display: none;
+}
+
+.galeria-toggle:focus-visible ~ .galeria-mais-wrap .galeria-mais {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+/*
+ * Títulos de seção: peso leve, como no original. O Destaque (abertura de
+ * página) é o único que fica pesado — ele manda `font-semibold` no componente.
+ */
+@layer base {
+  h2 {
+    font-weight: 400;
+  }
+}
+
+/*
+ * Movimento extra do site (opt-in: só para quem não pediu menos movimento).
+ *
+ * - `.hero-parallax`: a foto da abertura desce mais devagar que a página
+ *   (scroll-driven, sem listener). Firefox não executa e a foto fica parada.
+ * - `.hero-item`: o texto da abertura sobe e aparece em sequência ao carregar
+ *   (`--i` é a ordem). Não depende de rolagem: roda em todo navegador.
+ * - `.escalonado`: filhos de uma grade entram um depois do outro quando a seção
+ *   é revelada (`data-entrada="visivel"`, marcado pelo Layout). Só existe com
+ *   `.js`: sem JavaScript tudo aparece, e o timer do Layout revela em 1,5 s.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes hero-parallax {
+    from {
+      transform: translate3d(0, 0, 0) scale(1.2);
+    }
+    to {
+      transform: translate3d(0, 9%, 0) scale(1.2);
+    }
+  }
+
+  .hero-parallax img {
+    animation-name: hero-parallax;
+    animation-duration: 1ms;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: scroll(root block);
+    animation-range: 0 100vh;
+    will-change: transform;
+  }
+
+  @keyframes hero-entra {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 28px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .hero-item {
+    animation-name: hero-entra;
+    animation-duration: 0.9s;
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+    animation-fill-mode: backwards;
+    animation-delay: calc(var(--i, 0) * 140ms);
+  }
+
+  a.hero-item {
+    --i: 3;
+  }
+
+  .js .escalonado > * {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0);
+    transition:
+      opacity 0.7s ease-out,
+      transform 0.7s ease-out;
+    transition-delay: calc(min(var(--i, 0), 6) * 90ms);
+  }
+
+  .js [data-entrada="visivel"] .escalonado > * {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Arco: moldura de imagem com topo redondo, o gesto do Texto com imagem. */
+.arco {
+  border-radius: 999px 999px var(--radius-card) var(--radius-card);
+}
+
+/*
+ * Quem pediu menos movimento recebe o site estático: nenhuma animação, nenhum
+ * deslocamento. É acessibilidade, não preferência estética.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .secao-entra,
+  .secao-entra[data-motion="lateral"],
+  .js .secao-entra,
+  .js .secao-entra[data-motion="lateral"] {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .secao-parallax > * {
+    transform: none !important;
+    will-change: auto;
+  }
+  .secao-parallax img {
+    animation: none !important;
+    transform: none !important;
+    will-change: auto;
+  }
+  /* A faixa de marcas vira grade estática, sem a cópia do laço. */
+  .marquee {
+    mask-image: none;
+  }
+  .marquee__rail {
+    animation: none !important;
+    width: auto;
+    flex-wrap: wrap;
+  }
+  .marquee__track {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1.5rem 2.5rem;
+    padding: 0;
+  }
+  .marquee__track[aria-hidden="true"] {
+    display: none;
+  }
+  .marquee__item {
+    height: auto;
+  }
+}
+
+/* Modal da galeria: <dialog> em tela cheia, foto grande centralizada. */
+dialog.galeria-modal {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+}
+dialog.galeria-modal::backdrop {
+  background: rgb(8 13 23 / 0.92);
+}
+.galeria-modal__palco {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  padding: 3.5rem 1rem;
+}
+.galeria-modal__img {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: var(--radius-card);
+  object-fit: contain;
+}
+.galeria-modal__btn {
+  position: absolute;
+  display: flex;
+  width: 3rem;
+  height: 3rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.15);
+  color: #fff;
+  cursor: pointer;
+}
+.galeria-modal__btn:hover {
+  background: rgb(255 255 255 / 0.3);
+}
+.galeria-modal__fechar {
+  top: 1rem;
+  right: 1rem;
+}
+.galeria-modal__ant {
+  left: 1rem;
+  top: 50%;
+  translate: 0 -50%;
+}
+.galeria-modal__prox {
+  right: 1rem;
+  top: 50%;
+  translate: 0 -50%;
+}
+.galeria-modal__contador {
+  position: absolute;
+  bottom: 1rem;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 0.875rem;
+  letter-spacing: 0.1em;
+}

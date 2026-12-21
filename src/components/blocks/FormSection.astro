@@ -1,0 +1,160 @@
+---
+import { stegaClean } from "@sanity/client/stega";
+import { camposVisiveis, chaveDoFormulario } from "@/lib/formulario";
+import type { Content } from "@/sanity/content";
+import { LeadForm } from "../LeadForm";
+import SanityImage from "../SanityImage.astro";
+import type { SectionOf } from "../sections";
+import Secao from "./Secao.astro";
+import SecaoCabecalho from "./SecaoCabecalho.astro";
+
+/**
+ * O formulário na página.
+ *
+ * O bloco escolhe o documento `form` no Studio — os campos não são dele. Duas
+ * colunas **de campos** é decisão do campo (`halfWidth`), não deste bloco: um
+ * campo de meia largura divide a linha com o seguinte.
+ *
+ * O formulário é a única parte deste bloco que hidrata: ele desenha o HTML no
+ * servidor e vira ilha React (`client:load`) só para lidar com o envio.
+ */
+
+type Props = Content<SectionOf<"formSection">> & { tituloPrincipal?: boolean };
+
+const {
+	form,
+	eyebrow,
+	heading,
+	text,
+	image,
+	imageHeading,
+	imageText,
+	touch,
+	spacing,
+	tituloPrincipal,
+} = Astro.props;
+
+/**
+ * O que a ilha recebe: só o que desenha a tela.
+ *
+ * O id do campo no GoHighLevel fica no servidor: se viajasse nas props, iria no
+ * HTML para todo visitante. Os rótulos passam por `stegaClean` porque a ilha
+ * compara texto e monta o corpo do POST.
+ */
+function propsDoFormulario(
+	form: NonNullable<Content<SectionOf<"formSection">>["form"]>,
+) {
+	const limpo = {
+		_id: stegaClean(form._id) ?? undefined,
+		title: stegaClean(form.title),
+		description: stegaClean(form.description),
+		successMessage: stegaClean(form.successMessage),
+		submitLabel: stegaClean(form.submitLabel),
+		fields: (form.fields ?? []).map((campo) =>
+			campo
+				? {
+						_key: campo._key,
+						label: stegaClean(campo.label),
+						placeholder: stegaClean(campo.placeholder),
+						tipo: stegaClean(campo.tipo),
+						type: stegaClean(campo.type),
+						options: campo.options,
+						required: campo.required,
+						isBusinessName: campo.isBusinessName,
+						halfWidth: campo.halfWidth,
+					}
+				: null,
+		),
+	};
+	return {
+		form: chaveDoFormulario(limpo),
+		campos: camposVisiveis(limpo),
+		description: limpo.description,
+		successMessage: limpo.successMessage,
+		submitLabel: limpo.submitLabel,
+	};
+}
+
+const formulario = form ? propsDoFormulario(form) : null;
+---
+
+{
+	form && formulario && !image && (
+		<Secao touch={touch} spacing={spacing}>
+			<div class="mx-auto max-w-xl">
+				<SecaoCabecalho
+					eyebrow={eyebrow}
+					heading={heading}
+					text={text}
+					touch={touch}
+					center
+					tituloPrincipal={tituloPrincipal}
+				/>
+				<LeadForm
+					form={formulario.form}
+					campos={formulario.campos}
+					description={formulario.description}
+					successMessage={formulario.successMessage}
+					submitLabel={formulario.submitLabel}
+					className="mt-8"
+					client:load
+				/>
+			</div>
+		</Secao>
+	)
+}
+
+{
+	/*
+		Com foto, o bloco vira duas metades de tela: a foto escurecida com o
+		título por cima, e o formulário. No celular a foto vira uma faixa acima.
+	*/
+	form && formulario && image && (
+		<Secao touch={touch} cheia>
+			<div class="grid min-h-[calc(100svh-5rem)] lg:grid-cols-2">
+				<div class="relative flex min-h-[320px] items-center justify-center overflow-hidden bg-ink text-primary-foreground">
+					<SanityImage
+						image={image}
+						sizes="(min-width: 1024px) 50vw, 100vw"
+						className="absolute inset-0 h-full w-full object-cover"
+					/>
+					<div
+						class="absolute inset-0 bg-gradient-to-t from-ink/90 via-ink/55 to-ink/30"
+						aria-hidden="true"
+					>
+					</div>
+					<div class="relative z-10 max-w-lg px-8 py-16 text-center">
+						{imageHeading && (
+							<p class="m-0 text-h2 leading-tight">{imageHeading}</p>
+						)}
+						{imageText && (
+							<p class="mt-5 font-serif text-lead leading-relaxed italic opacity-95">
+								{imageText}
+							</p>
+						)}
+					</div>
+				</div>
+				<div class="flex items-center bg-background px-6 py-16 text-foreground lg:px-16">
+					<div class="mx-auto w-full max-w-md">
+						<SecaoCabecalho
+							eyebrow={eyebrow}
+							heading={heading}
+							text={text}
+							touch={touch}
+							tituloPrincipal={tituloPrincipal}
+							tituloClasse="text-[clamp(1.6rem,1.2rem+1.2vw,2rem)]"
+						/>
+						<LeadForm
+							form={formulario.form}
+							campos={formulario.campos}
+							description={formulario.description}
+							successMessage={formulario.successMessage}
+							submitLabel={formulario.submitLabel}
+							client:load
+						/>
+					</div>
+				</div>
+			</div>
+		</Secao>
+	)
+}

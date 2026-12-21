@@ -1,0 +1,129 @@
+---
+import { stegaClean } from "@sanity/client/stega";
+import { iconeDaRede } from "@/lib/icones";
+import type { Content } from "@/sanity/content";
+import Icone from "../Icone.astro";
+import type { SectionOf } from "../sections";
+import Secao from "./Secao.astro";
+
+/**
+ * Contato e mapa. Os dados vêm de Configurações do site (a query projeta
+ * `contato`), o mesmo lugar que alimenta o rodapé: o telefone muda uma vez só.
+ *
+ * O mapa é um `<iframe>` do Google com `loading="lazy"` — não pesa a primeira
+ * dobra. O link "Abrir no Google Maps" cobre quem tem o iframe bloqueado.
+ */
+
+type Props = Content<SectionOf<"contactInfo">> & { tituloPrincipal?: boolean };
+
+const {
+	eyebrow,
+	heading,
+	text,
+	showMap,
+	mapLabel,
+	contato,
+	touch,
+	spacing,
+	tituloPrincipal,
+} = Astro.props;
+
+const Titulo = tituloPrincipal ? "h1" : "h2";
+const endereco = stegaClean(contato?.address) ?? "";
+const consulta = encodeURIComponent(endereco.split("\n").filter(Boolean).join(", "));
+const telefone = stegaClean(contato?.phone);
+const email = stegaClean(contato?.email);
+const mostrarMapa = showMap !== false && consulta.length > 0;
+---
+
+<Secao touch={touch} spacing={spacing}>
+	<div class="grid items-stretch gap-10 lg:grid-cols-2 lg:gap-16">
+		<div class="flex flex-col justify-center">
+			{eyebrow && <p class="eyebrow m-0">{eyebrow}</p>}
+			{
+				heading && (
+					<Titulo class={`text-h2 ${eyebrow ? "mt-4" : ""}`}>{heading}</Titulo>
+				)
+			}
+			{text && <p class="mt-4 text-muted-foreground">{text}</p>}
+			<ul class="mt-8 flex list-none flex-col gap-5 p-0 text-lead">
+				{
+					endereco && (
+						<li class="flex items-start gap-4">
+							<Icone nome="local" class="mt-1 h-6 w-6 shrink-0 text-accent" />
+							<span class="whitespace-pre-line">{contato?.address}</span>
+						</li>
+					)
+				}
+				{
+					telefone && (
+						<li class="flex items-center gap-4">
+							<Icone nome="telefone" class="h-6 w-6 shrink-0 text-accent" />
+							<a href={`tel:+55${telefone.replace(/\D/g, "")}`} class="hover:underline">
+								{contato?.phone}
+							</a>
+						</li>
+					)
+				}
+				{
+					email && (
+						<li class="flex items-center gap-4">
+							<Icone nome="email" class="h-6 w-6 shrink-0 text-accent" />
+							<a href={`mailto:${email}`} class="break-all hover:underline">
+								{contato?.email}
+							</a>
+						</li>
+					)
+				}
+			</ul>
+			{
+				!!contato?.socialLinks?.length && (
+					<ul class="mt-8 flex list-none gap-4 border-t border-border p-0 pt-6">
+						{contato.socialLinks.map(({ _key, network, url }) => {
+							const rede = stegaClean(network);
+							const icone = iconeDaRede(rede);
+							return (
+								<li>
+									<a
+										href={stegaClean(url)}
+										target="_blank"
+										rel="noopener noreferrer"
+										aria-label={rede}
+										class="flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground transition hover:text-accent"
+									>
+										{icone ? <Icone nome={icone} class="h-5 w-5" /> : rede}
+									</a>
+								</li>
+							);
+						})}
+					</ul>
+				)
+			}
+			{
+				endereco && (
+					<a
+						href={`https://www.google.com/maps/search/?api=1&query=${consulta}`}
+						target="_blank"
+						rel="noopener noreferrer"
+						class="mt-6 inline-block self-start text-sm font-semibold tracking-[0.1em] text-accent uppercase hover:underline"
+					>
+						{mapLabel || "Abrir no Google Maps"}
+					</a>
+				)
+			}
+		</div>
+		{
+			mostrarMapa && (
+				<div class="min-h-[380px] overflow-hidden rounded-card bg-secondary shadow-md">
+					<iframe
+						title={`Mapa: ${endereco.split("\n")[0]}`}
+						src={`https://www.google.com/maps?q=${consulta}&output=embed`}
+						loading="lazy"
+						referrerpolicy="no-referrer-when-downgrade"
+						class="h-full min-h-[380px] w-full border-0"
+					/>
+				</div>
+			)
+		}
+	</div>
+</Secao>

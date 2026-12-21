@@ -1,0 +1,83 @@
+---
+import type { Content } from "@/sanity/content";
+import Icone from "../Icone.astro";
+import SanityImage from "../SanityImage.astro";
+import SanityLink from "../SanityLink.astro";
+import type { SectionOf } from "../sections";
+import Secao from "./Secao.astro";
+
+/**
+ * Abertura de página, em tela cheia: a foto no fundo, escurecida, e o texto
+ * centralizado por cima. A primeira seção **com título** da página vira o
+ * `<h1>` (ver `PageBuilder`); no meio da página o mesmo bloco é `<h2>`.
+ *
+ * `prioridade` (foto sem lazy) só vem na primeira seção da página. Sem foto, a
+ * abertura fica no fundo escuro da marca — nunca quebra.
+ */
+
+type Props = Content<SectionOf<"hero">> & {
+	prioridade?: boolean;
+	tituloPrincipal?: boolean;
+};
+
+const {
+	eyebrow,
+	heading,
+	text,
+	image,
+	cta,
+	touch,
+	prioridade,
+	tituloPrincipal,
+} = Astro.props;
+
+const Titulo = tituloPrincipal ? "h1" : "h2";
+---
+
+<Secao touch={touch} cheia>
+	<div
+		class="hero-parallax relative flex min-h-[100svh] items-center justify-center overflow-hidden bg-ink text-primary-foreground"
+	>
+		{
+			image && (
+				<SanityImage
+					image={image}
+					sizes="100vw"
+					priority={prioridade}
+					className="absolute inset-0 h-full w-full object-cover"
+				/>
+			)
+		}
+		<div
+			class="absolute inset-0 bg-gradient-to-b from-ink/75 via-ink/60 to-ink"
+			aria-hidden="true"
+		>
+		</div>
+		<div class="relative z-10 mx-auto max-w-4xl px-4 py-32 text-center">
+			{eyebrow && <p class="eyebrow eyebrow--claro hero-item m-0" style="--i:0">{eyebrow}</p>}
+			<Titulo
+				class={`hero-item text-display font-semibold leading-[1.05] ${eyebrow ? "mt-6" : ""}`}
+				style="--i:1"
+			>
+				{heading}
+			</Titulo>
+			{
+				text && (
+					<p class="hero-item mx-auto mt-8 max-w-2xl text-lead leading-relaxed opacity-95" style="--i:2">
+						{text}
+					</p>
+				)
+			}
+			<SanityLink
+				link={cta}
+				elementType="hero"
+				whatsappElementType="whatsapp_hero"
+				className="hero-item mt-10 inline-block rounded-full border border-primary-foreground/50 px-9 py-3.5 text-sm font-semibold tracking-[0.1em] uppercase transition hover:bg-primary-foreground/10"
+			/>
+		</div>
+		<Icone
+			nome="seta"
+			class="absolute bottom-10 left-1/2 h-6 w-6 -translate-x-1/2 opacity-70 motion-safe:animate-bounce"
+		/>
+	</div>
+</Secao>

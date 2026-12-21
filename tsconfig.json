@@ -1,0 +1,16 @@
+{
+  "extends": "astro/tsconfigs/strict",
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["./src/*"]
+    },
+    // `jsx`/`jsxImportSource` continuam aqui porque os únicos arquivos JSX são
+    // as ilhas do Sanity Visual Editing (`SanityVisualEditing.tsx`,
+    // `DisableDraftMode.tsx`) e o Studio. O site é `.astro`: não criar
+    // componente `.tsx` sem interação de verdade.
+    "jsx": "react-jsx",
+    "jsxImportSource": "react"
+  },
+  "include": [".astro/types.d.ts", "**/*"],
+  "exclude": ["dist"]
+}

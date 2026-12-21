@@ -1,0 +1,31 @@
+---
+import { ICONES, type NomeDeIcone } from "@/lib/icones";
+
+/**
+ * Ícone em SVG de traço. O desenho vem de `lib/icones.ts` — markup escrito no
+ * código, nunca texto do editor —, então `set:html` aqui é seguro.
+ */
+type Props = {
+	nome: NomeDeIcone | string;
+	class?: string;
+};
+
+const { nome, class: classe } = Astro.props;
+const desenho = ICONES[nome as NomeDeIcone];
+---
+
+{
+	desenho && (
+		<svg
+			viewBox="0 0 24 24"
+			fill="none"
+			stroke="currentColor"
+			stroke-width="1.5"
+			stroke-linecap="round"
+			stroke-linejoin="round"
+			aria-hidden="true"
+			class={classe ?? "h-5 w-5"}
+			set:html={desenho}
+		/>
+	)
+}

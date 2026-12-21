@@ -1,0 +1,25 @@
+---
+/**
+ * Página não encontrada. O título e o texto vêm de Configurações do site, e o
+ * botão volta para a home — tudo no HTML do servidor: a página de erro também
+ * aparece no resultado de busca.
+ */
+
+type Props = {
+	title?: string | null;
+	text?: string | null;
+};
+
+const { title, text } = Astro.props;
+---
+
+<div class="mx-auto max-w-xl px-4 py-24 text-center">
+	<h1 class="text-4xl font-bold">{title || "Página não encontrada"}</h1>
+	{text && <p class="mt-4 opacity-80">{text}</p>}
+	<a
+		href="/"
+		class="mt-8 inline-block rounded-card bg-primary px-6 py-3 font-medium text-primary-foreground"
+	>
+		Voltar para a página inicial
+	</a>
+</div>

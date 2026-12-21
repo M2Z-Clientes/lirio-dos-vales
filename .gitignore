@@ -1,0 +1,32 @@
+# build output
+dist/
+# generated types
+.astro/
+
+# dependencies
+node_modules/
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+
+# environment variables
+.env
+.env.local
+.env.production
+.env.*.local
+
+# Intermediário do `bun run typegen`. Versionado é só o resultado, src/sanity/types.ts.
+src/sanity/schema.json
+
+# Container com IDs de um cliente. O modelo versionado é gtm-container-base.json.
+gtm-container-cliente.json
+
+# macOS-specific files
+.DS_Store
+
+# jetbrains setting folder
+.idea/

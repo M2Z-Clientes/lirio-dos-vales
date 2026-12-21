@@ -1,0 +1,147 @@
+---
+import { stegaClean } from "@sanity/client/stega";
+import type { Content } from "@/sanity/content";
+import type {
+	HEADER_QUERY_RESULT,
+	SETTINGS_QUERY_RESULT,
+} from "@/sanity/types";
+import { urlWhatsapp } from "@/lib/whatsapp";
+import Icone from "./Icone.astro";
+import NavItem from "./NavItem.astro";
+import type { SanityImageValue } from "./SanityImage.astro";
+import SanityImage from "./SanityImage.astro";
+import SanityLink from "./SanityLink.astro";
+
+/**
+ * Cabeçalho do site. `.astro`, não ilha: é a primeira coisa a pintar, então
+ * sai no HTML do servidor. O menu do celular é um `<details>` — abre sem
+ * JavaScript. Fica preso no topo (`sticky`) e a abertura de página começa logo
+ * abaixo dele.
+ */
+
+type HeaderValue = Content<HEADER_QUERY_RESULT>;
+
+type Props = {
+	header: HeaderValue;
+	settings: Content<SETTINGS_QUERY_RESULT>;
+	/** Logo da versão para fundo escuro, do design system. Sem ela, vale a de Configurações. */
+	logoLight?: SanityImageValue | null;
+};
+
+const { header, settings, logoLight } = Astro.props;
+const siteName = settings?.siteName ?? "";
+const logo = logoLight ?? settings?.logo;
+const navigation = header?.navigation ?? [];
+const telefone = stegaClean(settings?.phone);
+// O número do cabeçalho abre o WhatsApp (wa.me); sem número de WhatsApp, usa o telefone.
+const linkDoTelefone = urlWhatsapp(
+	stegaClean(settings?.whatsapp) || telefone,
+);
+
+const LINK_DO_MENU =
+	"text-[0.8125rem] font-medium tracking-[0.12em] uppercase transition hover:text-primary-foreground";
+const BOTAO =
+	"rounded-full border border-header-foreground px-5 py-2.5 text-center text-xs font-semibold leading-tight tracking-[0.06em] uppercase transition hover:bg-header-foreground hover:text-header";
+---
+
+<header class="sticky top-0 z-40 bg-header/95 text-header-foreground backdrop-blur">
+	<div class="mx-auto flex max-w-site items-center justify-between gap-6 px-4 py-2">
+		<a
+			href="/"
+			class="text-lg font-semibold tracking-wide"
+			aria-label={siteName || undefined}
+		>
+			{
+				logo ? (
+					<SanityImage
+						image={logo}
+						sizes="160px"
+						className="h-16 w-auto"
+						priority
+					/>
+				) : (
+					siteName
+				)
+			}
+		</a>
+
+		<nav class="hidden items-center gap-6 lg:flex" aria-label="Principal">
+			{
+				navigation.map((item) => (
+					<NavItem
+						item={item}
+						whatsappElementType="whatsapp_menu"
+						className={LINK_DO_MENU}
+						subpagesClassName="mt-2 flex flex-col gap-2 pl-3 lg:absolute lg:left-0 lg:z-10 lg:w-56 lg:rounded-card lg:bg-header lg:p-4 lg:shadow-lg"
+					/>
+				))
+			}
+		</nav>
+
+		<div class="hidden items-center gap-5 lg:flex">
+			{
+				telefone && (
+					<a
+						href={linkDoTelefone ?? `tel:+55${telefone.replace(/\D/g, "")}`}
+						target="_blank"
+						rel="noopener noreferrer"
+						data-whatsapp="whatsapp_menu"
+						class="flex items-center gap-2 text-sm font-medium transition hover:text-primary-foreground"
+					>
+						<Icone nome="telefone" class="h-4 w-4" />
+						{settings?.phone}
+					</a>
+				)
+			}
+			<SanityLink
+				link={header?.cta}
+				elementType="header"
+				whatsappElementType="whatsapp_menu"
+				className={BOTAO}
+			/>
+		</div>
+
+		<details class="group relative lg:hidden">
+			<summary
+				class="cursor-pointer list-none rounded-full border border-header-foreground px-4 py-2 text-xs font-semibold tracking-[0.1em] uppercase"
+			>
+				Menu
+			</summary>
+			<nav
+				class="absolute right-0 z-10 mt-3 flex w-64 flex-col gap-4 rounded-card bg-header p-5 shadow-xl"
+				aria-label="Principal (celular)"
+			>
+				{
+					navigation.map((item) => (
+						<NavItem
+							item={item}
+							whatsappElementType="whatsapp_menu"
+							className={LINK_DO_MENU}
+							subpagesClassName="mt-2 flex flex-col gap-2 pl-3"
+						/>
+					))
+				}
+				{
+					telefone && (
+						<a
+							href={linkDoTelefone ?? `tel:+55${telefone.replace(/\D/g, "")}`}
+						target="_blank"
+						rel="noopener noreferrer"
+						data-whatsapp="whatsapp_menu"
+							class="flex items-center gap-2 text-sm font-medium"
+						>
+							<Icone nome="telefone" class="h-4 w-4" />
+							{settings?.phone}
+						</a>
+					)
+				}
+				<SanityLink
+					link={header?.cta}
+					elementType="header"
+					whatsappElementType="whatsapp_menu"
+					className={BOTAO}
+				/>
+			</nav>
+		</details>
+	</div>
+</header>

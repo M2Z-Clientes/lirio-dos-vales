@@ -1,0 +1,153 @@
+---
+import type { Content } from "@/sanity/content";
+import type { RichText as RichTextSchema } from "@/sanity/types";
+import SanityImage from "./SanityImage.astro";
+
+/**
+ * Texto rico do Studio, com o visual do site. Estilo novo no `richText` do
+ * schema entra aqui.
+ *
+ * É `.astro`, não React: texto rico é só HTML — sai pronto do servidor, sem
+ * hidratação e sem JavaScript no navegador.
+ */
+
+type Props = {
+	value: Content<RichTextSchema> | null | undefined;
+	className?: string;
+};
+
+type BlocoDeTexto = Extract<RichTextSchema[number], { _type: "block" }>;
+type Imagem = Extract<RichTextSchema[number], { _type: "image" }>;
+
+const { value, className } = Astro.props;
+const blocos = (value ?? []) as RichTextSchema;
+
+/** Estilo de cada bloco de texto. */
+const ESTILO: Record<string, { tag: string; classe: string }> = {
+	normal: { tag: "p", classe: "mb-4 leading-relaxed" },
+	h2: { tag: "h2", classe: "mt-10 mb-4 text-2xl font-semibold" },
+	h3: { tag: "h3", classe: "mt-8 mb-3 text-xl font-semibold" },
+	h4: { tag: "h4", classe: "mt-6 mb-2 text-lg font-semibold" },
+	blockquote: { tag: "blockquote", classe: "my-6 border-l-4 pl-4 italic" },
+};
+
+const LINK_EXTERNO = /^https?:\/\//;
+
+type Trecho = {
+	texto: string;
+	negrito: boolean;
+	italico: boolean;
+	/** Endereço do link que envolve o trecho. */
+	href?: string;
+};
+
+/**
+ * Spans do bloco, com marcação e link resolvidos. Trechos vizinhos com a mesma
+ * marcação viram um nó só.
+ *
+ * O texto sai direto do `span.text` e o link do `markDefs`; nenhum HTML escrito
+ * no Studio é interpretado.
+ */
+function trechos(bloco: BlocoDeTexto): Trecho[] {
+	const saida: Trecho[] = [];
+	for (const span of bloco.children ?? []) {
+		const marcas = span.marks ?? [];
+		const definicao = bloco.markDefs?.find((d) => marcas.includes(d._key));
+		const atual: Trecho = {
+			texto: span.text ?? "",
+			negrito: marcas.includes("strong"),
+			italico: marcas.includes("em"),
+			href: definicao?.href,
+		};
+		const ultimo = saida[saida.length - 1];
+		if (
+			ultimo &&
+			ultimo.negrito === atual.negrito &&
+			ultimo.italico === atual.italico &&
+			ultimo.href === atual.href
+		) {
+			ultimo.texto += atual.texto;
+			continue;
+		}
+		saida.push(atual);
+	}
+	return saida;
+}
+
+/** Agrupa itens de lista consecutivos: itens do mesmo tipo viram uma lista só. */
+const grupos: Array<{ tag: "ul" | "ol"; itens: BlocoDeTexto[] }> = [];
+for (const bloco of blocos) {
+	if (bloco._type !== "block" || !bloco.listItem) continue;
+	const tag = bloco.listItem === "number" ? "ol" : "ul";
+	const ultimo = grupos[grupos.length - 1];
+	if (ultimo?.tag === tag) ultimo.itens.push(bloco);
+	else grupos.push({ tag, itens: [bloco] });
+}
+
+const CLASSE_LISTA: Record<"ul" | "ol", string> = {
+	ul: "mb-4 list-disc pl-6",
+	ol: "mb-4 list-decimal pl-6",
+};
+---
+
+{
+	blocos.length > 0 && (
+		<div class={className}>
+			{blocos.map((bloco) => {
+				if (bloco._type === "image") {
+					const imagem = bloco as Imagem;
+					return (
+						<figure class="my-8">
+							<SanityImage
+								image={imagem}
+								sizes="(min-width: 768px) 720px, 100vw"
+								className="h-auto w-full rounded"
+							/>
+							{imagem.caption && (
+								<figcaption class="mt-2 text-center text-sm opacity-70">
+									{imagem.caption}
+								</figcaption>
+							)}
+						</figure>
+					);
+				}
+				if (bloco.listItem) return null;
+				const estilo = ESTILO[bloco.style ?? "normal"] ?? ESTILO.normal;
+				const Tag = estilo.tag as "p";
+				return (
+					<Tag class={estilo.classe}>
+						{trechos(bloco).map((t) => {
+							const conteudo = t.negrito ? <strong>{t.texto}</strong> : t.texto;
+							if (!t.href) return t.italico ? <em>{conteudo}</em> : conteudo;
+							const externo = LINK_EXTERNO.test(t.href);
+							return (
+								<a
+									href={t.href}
+									class="underline"
+									target={externo ? "_blank" : undefined}
+									rel={externo ? "noopener noreferrer" : undefined}
+								>
+									{conteudo}
+								</a>
+							);
+						})}
+					</Tag>
+				);
+			})}
+			{grupos.map((grupo) => {
+				const Tag = grupo.tag as "ul";
+				return (
+					<Tag class={CLASSE_LISTA[grupo.tag]}>
+						{grupo.itens.map((item) => (
+							<li>
+								{trechos(item).map((t) =>
+									t.negrito ? <strong>{t.texto}</strong> : t.texto,
+								)}
+							</li>
+						))}
+					</Tag>
+				);
+			})}
+		</div>
+	)
+}

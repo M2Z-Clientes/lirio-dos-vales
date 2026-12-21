@@ -1,0 +1,179 @@
+---
+import { perspectiveCookieName } from "@sanity/preview-url-secret/constants";
+import DeferredScript from "@/components/DeferredScript.astro";
+import { DisableDraftMode } from "@/components/DisableDraftMode";
+import Footer from "@/components/Footer.astro";
+import Header from "@/components/Header.astro";
+import { SanityVisualEditing } from "@/components/SanityVisualEditing";
+import WhatsAppButton from "@/components/WhatsAppButton.astro";
+import { env } from "@/lib/env";
+import { draftOf } from "@/sanity/draft";
+import { loadQuery } from "@/sanity/load";
+import type { PageMeta } from "@/sanity/metadata";
+import { FOOTER_QUERY, HEADER_QUERY, SETTINGS_QUERY } from "@/sanity/queries";
+import type {
+	FOOTER_QUERY_RESULT,
+	HEADER_QUERY_RESULT,
+	SETTINGS_QUERY_RESULT,
+} from "@/sanity/types";
+import "@/styles/globals.css";
+
+interface Props {
+	meta: PageMeta;
+	/** Casca do site. A LP desliga menu e rodapé sem sair do mesmo Layout. */
+	chrome?: { header?: boolean; footer?: boolean };
+}
+
+const { meta, chrome = {} } = Astro.props;
+const mostrarHeader = chrome.header ?? true;
+const mostrarFooter = chrome.footer ?? true;
+
+const draft = draftOf(Astro.cookies);
+const [{ data: settings }, { data: header }, { data: footer }] =
+	await Promise.all([
+		loadQuery<SETTINGS_QUERY_RESULT>({ query: SETTINGS_QUERY, ...draft }),
+		loadQuery<HEADER_QUERY_RESULT>({ query: HEADER_QUERY, ...draft }),
+		loadQuery<FOOTER_QUERY_RESULT>({ query: FOOTER_QUERY, ...draft }),
+	]);
+const preview = Astro.cookies.has(perspectiveCookieName);
+const noIndex = meta.noIndex || settings?.seo?.noIndex === true;
+// Sem container o site continua inteiro; nada é medido. O Studio avisa.
+const gtmId = env.PUBLIC_GTM_ID;
+---
+
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/png" href="/icon.png" sizes="512x512" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <title>{meta.fullTitle}</title>
+    {meta.description && <meta name="description" content={meta.description} />}
+    <link rel="canonical" href={meta.canonical} />
+    {noIndex && <meta name="robots" content="noindex, follow" />}
+    <meta property="og:type" content={meta.ogType} />
+    <meta property="og:title" content={meta.fullTitle} />
+    {meta.description && <meta property="og:description" content={meta.description} />}
+    <meta property="og:url" content={meta.canonical} />
+    {meta.siteName && <meta property="og:site_name" content={meta.siteName} />}
+    {meta.image && <meta property="og:image" content={meta.image} />}
+    <!--
+      Snippet oficial do GTM. O container não leva tag HTML personalizada.
+      Sem `PUBLIC_GTM_ID` nada é injetado: snippet com `id=undefined` faria uma
+      requisição inútil em toda página.
+    -->
+    {
+      gtmId && (
+        <script is:inline define:vars={{ gtmId }}>
+          ;(function (w, d, s, l, i) {
+            w[l] = w[l] || []
+            w[l].push({ "gtm.start": new Date().getTime(), event: "gtm.js" })
+            var f = d.getElementsByTagName(s)[0],
+              j = d.createElement(s),
+              dl = l != "dataLayer" ? "&l=" + l : ""
+            j.async = true
+            j.src = "https://www.googletagmanager.com/gtm.js?id=" + i + dl
+            f.parentNode.insertBefore(j, f)
+          })(window, document, "script", "dataLayer", gtmId)
+        </script>
+      )
+    }
+  </head>
+  <body class="bg-background text-foreground font-body">
+    {
+      gtmId && (
+        <noscript>
+          <iframe
+            src={`https://www.googletagmanager.com/ns.html?id=${gtmId}`}
+            height="0"
+            width="0"
+            style="display:none;visibility:hidden"
+          />
+        </noscript>
+      )
+    }
+    {/*
+      Casca do site: Header e Footer são `.astro` e saem no HTML do servidor.
+      Eles recebem só o que o servidor resolveu (configurações, menu) e não
+      conhecem token, Sanity nem env.
+    */}
+    {mostrarHeader && <Header header={header} settings={settings} logoLight={settings?.logoLight} />}
+    <main>
+      <slot />
+    </main>
+    {mostrarFooter && <Footer footer={footer} settings={settings} />}
+    <WhatsAppButton whatsapp={settings?.whatsapp} />
+    {/*
+      O listener de clique é o único JavaScript do site fora do formulário, e
+      não precisa do runtime: é DOM puro, gerado no build como script clássico
+      com `defer` (ver `src/tracking.ts` e `DeferredScript.astro`).
+    */}
+    <DeferredScript src="/tracking.js" />
+    {/*
+      Entrada das secoes ao rolar.
+
+      O caminho principal é CSS (`animation-timeline: view()`), que roda no
+      compositor e nao precisa de JavaScript. Este script existe para marcar
+      `.js` ANTES do primeiro paint (para a secao nao piscar visivel e depois
+      sumir) e para revelar a secao com `data-entrada="pendente"`.
+
+      **Não pergunta pelo suporte a `animation-timeline`.** `@supports` responde
+      "entendo a sintaxe", não "consigo executar": o WebView do Instagram e do
+      Facebook anuncia suporte e não progride o timeline, e a seção ficava em
+      `opacity: 0` para sempre — tela branca no mobile. O observer roda em todo
+      navegador; onde o timeline funciona, a marcação não muda nada.
+
+      O timer cobre o pior caso (observer que nunca dispara): depois de 1,5 s
+      nada mais fica escondido. Conteúdo não espera animação para aparecer.
+    */}
+    <script is:inline>
+      (() => {
+        const raiz = document.documentElement;
+        raiz.classList.add("js");
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+          return;
+
+        const alvos = document.querySelectorAll('[data-entrada="pendente"]');
+        if (!alvos.length) return;
+
+        const revelar = (alvo) => {
+          alvo.setAttribute("data-entrada", "visivel");
+          alvo.classList.add("secao-visivel");
+        };
+
+        const io = new IntersectionObserver(
+          (entradas) => {
+            for (const entrada of entradas) {
+              if (!entrada.isIntersecting) continue;
+              revelar(entrada.target);
+              io.unobserve(entrada.target);
+            }
+          },
+          { rootMargin: "0px 0px -10% 0px" },
+        );
+        for (const alvo of alvos) io.observe(alvo);
+
+        window.setTimeout(() => {
+          for (const alvo of alvos) {
+            if (alvo.getAttribute("data-entrada") === "pendente") revelar(alvo);
+          }
+          io.disconnect();
+        }, 1500);
+      })();
+    </script>
+    {/*
+      Pré-visualização: os dois únicos componentes que existem só no browser e
+      só no modo rascunho. Não são conteúdo — nada aqui vai para o visitante.
+    */}
+    {
+      preview && (
+        <>
+          <SanityVisualEditing client:only="react" />
+          <DisableDraftMode client:only="react" />
+        </>
+      )
+    }
+  </body>
+</html>

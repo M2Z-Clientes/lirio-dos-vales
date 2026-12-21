@@ -1,0 +1,67 @@
+---
+import type { Content } from "@/sanity/content";
+import { hrefFor } from "@/sanity/routes";
+import type { HEADER_QUERY_RESULT } from "@/sanity/types";
+import SanityLink from "./SanityLink.astro";
+
+/** Cabeçalho e rodapé usam a mesma projeção de link de menu. */
+export type NavItemValue = Content<
+	NonNullable<NonNullable<HEADER_QUERY_RESULT>["navigation"]>[number]
+>;
+
+type Props = {
+	item: NavItemValue;
+	whatsappElementType: string;
+	className?: string;
+	/** Lista aberta pelo accordion: dropdown no desktop, recuada no celular e no rodapé. */
+	subpagesClassName?: string;
+};
+
+const { item, whatsappElementType, className, subpagesClassName } = Astro.props;
+const subpages = item.subpages ?? [];
+---
+
+{
+	subpages.length === 0 ? (
+		<SanityLink
+			link={item}
+			whatsappElementType={whatsappElementType}
+			className={className}
+		/>
+	) : (
+		/*
+			Com subpáginas, o item vira um `<details>`: abre sem JavaScript, e o
+			link da própria página vai no topo da lista, já que o título só abre e
+			fecha.
+		*/
+		<details class="group/subpages relative">
+			<summary
+				class={`flex cursor-pointer list-none items-center gap-1 ${className ?? ""}`}
+			>
+				{item.label}
+				<span
+					aria-hidden
+					class="text-xs transition-transform group-open/subpages:rotate-180"
+				>
+					▾
+				</span>
+			</summary>
+			<ul class={subpagesClassName}>
+				<li>
+					<SanityLink
+						link={item}
+						whatsappElementType={whatsappElementType}
+						className={className}
+					/>
+				</li>
+				{subpages.map((subpage) => (
+					<li>
+						<a href={hrefFor(subpage as never) ?? "#"} class={className}>
+							{subpage.title}
+						</a>
+					</li>
+				))}
+			</ul>
+		</details>
+	)
+}

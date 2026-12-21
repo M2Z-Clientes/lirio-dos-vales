@@ -1,0 +1,80 @@
+---
+import { stegaClean } from "@sanity/client/stega";
+import { eventoDeBotaoValido, type LugarBotao } from "@/lib/tracking/evento";
+import type { Content } from "@/sanity/content";
+import { hrefFor } from "@/sanity/routes";
+
+/**
+ * Link editável no Studio: página do site, URL externa, e-mail, telefone ou
+ * WhatsApp.
+ *
+ * O link também não precisa de React: é um `<a>` com `data-whatsapp` ou
+ * `data-track-event` + `data-track-type`, e o listener do site inteiro
+ * (`tracking.js`, gerado de `src/tracking.ts`) lê esses atributos.
+ */
+
+export type LinkValue = Content<{
+	label: string;
+	linkType: "internal" | "external" | "anchor";
+	external: string | null;
+	anchor?: string | null;
+	eventName?: string | null;
+	internal: {
+		_type: string;
+		slug: string | null;
+		parentSlug: string | null;
+	} | null;
+}>;
+
+type Props = {
+	link: LinkValue | null | undefined;
+	className?: string;
+	/** `element_type` do `click_whatsapp`, se o editor apontar o link para o WhatsApp. */
+	whatsappElementType?: string;
+	/** Lugar do botão de destaque. Sem isto, o clique não vira evento de botão. */
+	elementType?: LugarBotao;
+};
+
+const WHATSAPP = /^https:\/\/(wa\.me|api\.whatsapp\.com)\//;
+const NOVA_ABA = /^https?:\/\//;
+
+/** Na pré-visualização os valores chegam com marcação invisível (stega); limpa antes de comparar. */
+function resolveHref(link: LinkValue | null | undefined): string | null {
+	if (!link) return null;
+	const tipo = stegaClean(link.linkType);
+	if (tipo === "internal") return hrefFor(link.internal);
+	if (tipo === "anchor") return stegaClean(link.anchor) ?? null;
+	return stegaClean(link.external);
+}
+
+const {
+	link,
+	className,
+	whatsappElementType = "whatsapp_link",
+	elementType,
+} = Astro.props;
+
+const href = resolveHref(link);
+const eventName = link?.eventName ? stegaClean(link.eventName) : "";
+const rastrear =
+	elementType && eventoDeBotaoValido(eventName)
+		? { "data-track-event": eventName, "data-track-type": elementType }
+		: {};
+const whatsapp = !!href && WHATSAPP.test(href);
+const novaAba = !!href && (whatsapp || NOVA_ABA.test(href));
+---
+
+{
+	link && href && (
+		<a
+			href={href}
+			class={className}
+			target={novaAba ? "_blank" : undefined}
+			rel={novaAba ? "noopener noreferrer" : undefined}
+			data-whatsapp={whatsapp ? whatsappElementType : undefined}
+			{...rastrear}
+		>
+			{link.label}
+		</a>
+	)
+}

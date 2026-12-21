@@ -1,0 +1,90 @@
+---
+import { stegaClean } from "@sanity/client/stega";
+import type { Content } from "@/sanity/content";
+import type { SectionOf } from "../sections";
+import SanityImage from "../SanityImage.astro";
+import SecaoLayout from "./Secao.astro";
+import SecaoCabecalho from "./SecaoCabecalho.astro";
+
+/**
+ * Faixa de marcas em rolagem contínua — **sem ilha**.
+ *
+ * CSS puro: a animação é `@keyframes` no `globals.css` (`.marquee`), e a lista
+ * é duplicada **uma vez** para o laço fechar sem salto. A cópia é `aria-hidden`,
+ * então o leitor de tela ouve cada marca uma vez só. Com `prefers-reduced-motion`
+ * a animação para e a faixa vira grade estática.
+ *
+ * A altura do logo vem do CSS (`.marquee__item img`), não de utility: utility
+ * vence o seletor de elemento e cortava o logo (ver o comentário lá).
+ *
+ * Cada item aceita **logo ou nome**: nem toda marca libera o arquivo, e nome
+ * sem logo vira wordmark tipográfico na mesma altura, para a faixa não ficar
+ * irregular.
+ */
+
+type Props = Content<SectionOf<"logoCloud">> & { tituloPrincipal?: boolean };
+
+const { eyebrow, heading, logos, touch, spacing, tituloPrincipal = false } =
+	Astro.props;
+
+// A query já traz a lista; o `?? []` é só para o tipo.
+const lista = logos ?? [];
+// O logo renderiza a 48px (`.marquee__item img`, `height: 3rem`); pedir mais
+// que isso é baixar pixel que ninguém vê.
+const TAMANHO_DO_LOGO = "48px";
+const CLASSES_DO_LOGO =
+	"opacity-70 grayscale transition duration-300 hover:opacity-100 hover:grayscale-0";
+---
+
+{
+	lista.length > 0 && (
+		<SecaoLayout touch={touch} spacing={spacing}>
+			<SecaoCabecalho
+				eyebrow={eyebrow}
+				heading={heading}
+				touch={touch}
+				center
+				tituloPrincipal={tituloPrincipal}
+			/>
+			<div class="marquee">
+				<div class="marquee__rail">
+					<ul class="marquee__track">
+						{lista.map((marca) => (
+							<li class="marquee__item">
+								{marca.image ? (
+									<SanityImage
+										image={marca.image}
+										sizes={TAMANHO_DO_LOGO}
+										className={CLASSES_DO_LOGO}
+									/>
+								) : (
+									<span class="font-heading text-h4 whitespace-nowrap opacity-70 transition-opacity duration-300 hover:opacity-100">
+										{stegaClean(marca.name)}
+									</span>
+								)}
+							</li>
+						))}
+					</ul>
+					{/* Cópia para o laço fechar sem salto: o leitor de tela já leu acima. */}
+					<ul class="marquee__track" aria-hidden="true">
+						{lista.map((marca) => (
+							<li class="marquee__item">
+								{marca.image ? (
+									<SanityImage
+										image={marca.image}
+										sizes={TAMANHO_DO_LOGO}
+										className={CLASSES_DO_LOGO}
+									/>
+								) : (
+									<span class="font-heading text-h4 whitespace-nowrap opacity-70 transition-opacity duration-300 hover:opacity-100">
+										{stegaClean(marca.name)}
+									</span>
+								)}
+							</li>
+						))}
+					</ul>
+				</div>
+			</div>
+		</SecaoLayout>
+	)
+}

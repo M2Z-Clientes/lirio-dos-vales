@@ -1,0 +1,24 @@
+---
+import NotFoundView from "@/components/NotFoundView.astro";
+import Layout from "@/layouts/Layout.astro";
+import { loadQuery } from "@/sanity/load";
+import { pageMetadata } from "@/sanity/metadata";
+import { SETTINGS_QUERY } from "@/sanity/queries";
+import type { SETTINGS_QUERY_RESULT } from "@/sanity/types";
+
+const { data: settings } = await loadQuery<SETTINGS_QUERY_RESULT>({
+	query: SETTINGS_QUERY,
+	stega: false,
+});
+const meta = await pageMetadata({
+	seo: null,
+	title: settings?.notFoundTitle || "Página não encontrada",
+	path: Astro.url.pathname,
+	origem: Astro.url.origin,
+});
+Astro.response.status = 404;
+---
+
+<Layout meta={meta}>
+  <NotFoundView title={settings?.notFoundTitle} text={settings?.notFoundText} />
+</Layout>

@@ -1,0 +1,75 @@
+---
+import type { Content } from "@/sanity/content";
+import SanityImage from "../SanityImage.astro";
+import SanityLink from "../SanityLink.astro";
+import type { SectionOf } from "../sections";
+import Secao from "./Secao.astro";
+
+/**
+ * Chamada para ação: título grande, frase, foto em arco e botão. Serve ao
+ * convite de visita e ao "Diga sim" da Home — o evento é o do link, gravado no
+ * Sanity.
+ */
+
+type Props = Content<SectionOf<"cta">> & { tituloPrincipal?: boolean };
+
+const {
+	eyebrow,
+	heading,
+	text,
+	image,
+	buttons,
+	touch,
+	spacing,
+	tituloPrincipal,
+} = Astro.props;
+
+const Titulo = tituloPrincipal ? "h1" : "h2";
+---
+
+<Secao touch={touch} spacing={spacing}>
+	<div class="mx-auto max-w-5xl text-center">
+		{eyebrow && <p class="eyebrow m-0">{eyebrow}</p>}
+		<Titulo
+			class={`text-[clamp(2.1rem,0.9rem+4.8vw,5rem)] leading-[1.08] ${eyebrow ? "mt-5" : ""}`}
+		>
+			{heading}
+		</Titulo>
+		{
+			text && (
+				<p class="mx-auto mt-6 max-w-2xl text-lead text-muted-foreground">
+					{text}
+				</p>
+			)
+		}
+		{
+			image && (
+				<div class="arco secao-parallax mx-auto mt-14 aspect-[16/11] max-w-4xl overflow-hidden bg-secondary shadow-xl">
+					<SanityImage
+						image={image}
+						sizes="(min-width: 896px) 896px, 92vw"
+						className="h-full w-full object-cover"
+					/>
+				</div>
+			)
+		}
+		{
+			!!buttons?.length && (
+				<div class="mt-10 flex flex-wrap justify-center gap-4">
+					{buttons.map((botao, indice) => (
+						<SanityLink
+							link={botao}
+							elementType="secao"
+							whatsappElementType="whatsapp_hero"
+							className={
+								indice === 0
+									? "inline-block rounded-card bg-accent px-8 py-4 text-sm font-semibold tracking-[0.1em] text-accent-foreground uppercase shadow-md transition hover:opacity-90"
+									: "inline-block rounded-card border border-accent px-8 py-4 text-sm font-semibold tracking-[0.1em] text-foreground uppercase transition hover:bg-accent/10"
+							}
+						/>
+					))}
+				</div>
+			)
+		}
+	</div>
+</Secao>

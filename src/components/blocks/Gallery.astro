@@ -1,0 +1,153 @@
+---
+import { stegaClean } from "@sanity/client/stega";
+import type { Content } from "@/sanity/content";
+import Icone from "../Icone.astro";
+import { atributosDaImagem } from "../imagemProps";
+import SanityImage from "../SanityImage.astro";
+import type { SectionOf } from "../sections";
+import Secao from "./Secao.astro";
+import SecaoCabecalho from "./SecaoCabecalho.astro";
+
+/**
+ * Galeria em colunas. O "Ver mais" é um `<input type="checkbox">` e CSS
+ * (`.galeria-toggle`, em `globals.css`): sem JavaScript, sem ilha. As fotos
+ * além das primeiras já estão no HTML — só ficam escondidas até o clique.
+ */
+
+type Props = Content<SectionOf<"gallery">> & {
+	tituloPrincipal?: boolean;
+	/** Distingue duas galerias na mesma página: o `id` do checkbox. */
+	_key?: string;
+};
+
+const {
+	eyebrow,
+	heading,
+	text,
+	images,
+	initialCount,
+	moreLabel,
+	touch,
+	spacing,
+	tituloPrincipal,
+	_key,
+} = Astro.props;
+
+const fotos = images ?? [];
+const visiveis = Math.max(1, Number(stegaClean(initialCount)) || 6);
+const grandes = fotos.map((foto) => {
+	const attrs = atributosDaImagem({ image: foto, sizes: "92vw" });
+	return {
+		src: attrs?.src ?? "",
+		srcset: attrs?.srcset ?? "",
+		alt: String(stegaClean(foto.alt ?? "")),
+	};
+});
+const idDoToggle = `galeria-${_key ?? "mais"}`;
+---
+
+<Secao touch={touch} spacing={spacing}>
+	<SecaoCabecalho
+		eyebrow={eyebrow}
+		heading={heading}
+		text={text}
+		touch={touch}
+		center
+		tituloPrincipal={tituloPrincipal}
+	/>
+	<input type="checkbox" id={idDoToggle} class="galeria-toggle sr-only" />
+	<div data-galeria>
+		<ul class="escalonado columns-1 gap-5 p-0 sm:columns-2 lg:columns-3">
+			{
+				fotos.map((foto, indice) => (
+					<li
+						style={`--i:${indice % 3}`}
+						class={`mb-5 list-none break-inside-avoid overflow-hidden rounded-card bg-secondary shadow-sm ${indice >= visiveis ? "galeria-extra" : ""}`}
+					>
+						<button
+							type="button"
+							data-galeria-foto
+							data-indice={indice}
+							aria-label={`Ampliar foto${grandes[indice]?.alt ? `: ${grandes[indice].alt}` : ""}`}
+							class="group block w-full cursor-zoom-in overflow-hidden"
+						>
+							<SanityImage
+								image={foto}
+								sizes="(min-width: 1024px) 380px, (min-width: 640px) 45vw, 92vw"
+								className="h-auto w-full motion-safe:transition-transform motion-safe:duration-700 group-hover:scale-105"
+							/>
+						</button>
+					</li>
+				))
+			}
+		</ul>
+		<dialog
+			class="galeria-modal"
+			aria-label="Foto ampliada"
+			data-fotos={JSON.stringify(grandes)}
+		>
+			<div class="galeria-modal__palco" data-fechar>
+				<img alt="" class="galeria-modal__img" />
+			</div>
+			<button type="button" data-fechar aria-label="Fechar" class="galeria-modal__btn galeria-modal__fechar">✕</button>
+			<button type="button" data-anterior aria-label="Foto anterior" class="galeria-modal__btn galeria-modal__ant"><Icone nome="seta-esquerda" class="h-6 w-6" /></button>
+			<button type="button" data-proxima aria-label="Próxima foto" class="galeria-modal__btn galeria-modal__prox"><Icone nome="seta-direita" class="h-6 w-6" /></button>
+			<p class="galeria-modal__contador" data-contador></p>
+		</dialog>
+	</div>
+	{
+		fotos.length > visiveis && (
+			<div class="galeria-mais-wrap mt-6 text-center">
+				<label
+					for={idDoToggle}
+					class="galeria-mais inline-flex cursor-pointer items-center gap-2 rounded-full bg-surface px-8 py-3 text-sm font-semibold tracking-[0.1em] text-surface-foreground uppercase shadow-md transition hover:shadow-lg"
+				>
+					<Icone nome="mais" class="h-4 w-4" />
+					{moreLabel || "Ver mais"}
+				</label>
+			</div>
+		)
+	}
+</Secao>
+
+<script>
+	for (const raiz of document.querySelectorAll<HTMLElement>("[data-galeria]")) {
+		const modal = raiz.querySelector<HTMLDialogElement>("dialog");
+		const img = modal?.querySelector<HTMLImageElement>("img");
+		const contador = modal?.querySelector<HTMLElement>("[data-contador]");
+		if (!modal || !img) continue;
+		const fotos: { src: string; srcset: string; alt: string }[] = JSON.parse(
+			modal.dataset.fotos ?? "[]",
+		);
+		let atual = 0;
+
+		const mostrar = (i: number) => {
+			if (fotos.length === 0) return;
+			atual = (i + fotos.length) % fotos.length;
+			const f = fotos[atual];
+			img.src = f.src;
+			img.srcset = f.srcset;
+			img.sizes = "92vw";
+			img.alt = f.alt;
+			if (contador) contador.textContent = `${atual + 1} / ${fotos.length}`;
+		};
+
+		for (const b of raiz.querySelectorAll<HTMLElement>("[data-galeria-foto]")) {
+			b.addEventListener("click", () => {
+				mostrar(Number(b.dataset.indice));
+				modal.showModal();
+			});
+		}
+		modal.querySelector("[data-anterior]")?.addEventListener("click", () => mostrar(atual - 1));
+		modal.querySelector("[data-proxima]")?.addEventListener("click", () => mostrar(atual + 1));
+		modal.addEventListener("click", (e) => {
+			if ((e.target as HTMLElement).closest("[data-fechar]") && (e.target as HTMLElement) !== img) {
+				modal.close();
+			}
+		});
+		modal.addEventListener("keydown", (e) => {
+			if (e.key === "ArrowLeft") mostrar(atual - 1);
+			if (e.key === "ArrowRight") mostrar(atual + 1);
+		});
+	}
+</script>

@@ -1,0 +1,43 @@
+{
+	"$schema": "https://biomejs.dev/schemas/2.6.8/schema.json",
+	"files": {
+		"includes": [
+			"**",
+			"!**/node_modules",
+			"!**/dist",
+			"!**/.astro",
+			"!src/sanity/types.ts",
+			"!src/sanity/schema.json",
+			"!gtm-container-base.json",
+			"!src/lib/tracking/meta-pixel-template.json"
+		]
+	},
+	"vcs": {
+		"enabled": false
+	},
+	"formatter": {
+		"enabled": false
+	},
+	"assist": {
+		"enabled": false
+	},
+	"linter": {
+		"enabled": true,
+		// Só TypeScript. `.astro` não é linguagem que o linter entenda: ele
+		// analisa o bloco de frontmatter isolado e marca como "não usado" todo
+		// import que só aparece no template — falso positivo em todo componente.
+		// `.css` fica fora pelo mesmo motivo (`!important` é decisão de estilo).
+		"includes": [
+			"src/**/*.{ts,tsx}",
+			"test/**/*.{ts,tsx}",
+			"sanity-seed/**/*.{ts,tsx}"
+		],
+		"rules": {
+			"preset": "recommended",
+			"correctness": {
+				"noUnusedVariables": "warn",
+				"noUnusedImports": "warn"
+			}
+		}
+	}
+}

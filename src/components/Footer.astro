@@ -1,0 +1,136 @@
+---
+import { stegaClean } from "@sanity/client/stega";
+import { iconeDaRede } from "@/lib/icones";
+import type { Content } from "@/sanity/content";
+import type {
+	FOOTER_QUERY_RESULT,
+	SETTINGS_QUERY_RESULT,
+} from "@/sanity/types";
+import Icone from "./Icone.astro";
+import NavItem from "./NavItem.astro";
+import SanityImage from "./SanityImage.astro";
+
+/** Rodapé do site. `.astro`, não ilha: é HTML estático, sai pronto do servidor. */
+
+type Props = {
+	footer: Content<FOOTER_QUERY_RESULT>;
+	settings: Content<SETTINGS_QUERY_RESULT>;
+};
+
+const { footer, settings } = Astro.props;
+const copyright =
+	footer?.copyright ||
+	`© ${new Date().getFullYear()} ${settings?.siteName ?? ""}`;
+const navigation = footer?.navigation ?? [];
+const logo = settings?.logoLight ?? settings?.logo;
+const telefone = stegaClean(settings?.phone);
+const email = stegaClean(settings?.email);
+
+const TITULO = "mb-6 text-sm font-semibold tracking-[0.15em] uppercase";
+---
+
+<footer class="bg-footer text-footer-foreground">
+	<div class="mx-auto grid max-w-site gap-12 px-4 py-16 md:grid-cols-2 lg:grid-cols-4">
+		<div class="flex flex-col justify-between gap-6">
+			{
+				logo ? (
+					<SanityImage image={logo} sizes="160px" className="h-24 w-auto self-start" />
+				) : (
+					<p class="m-0 text-lg font-semibold text-accent">{settings?.siteName}</p>
+				)
+			}
+			{footer?.text && <p class="m-0 max-w-[16rem] text-sm leading-relaxed opacity-80">{footer.text}</p>}
+		</div>
+
+		<nav aria-label="Rodapé">
+			<h2 class={TITULO}>Navegação</h2>
+			<ul class="m-0 flex list-none flex-col gap-3 p-0 text-sm opacity-90">
+				{
+					navigation.map((item) => (
+						<li>
+							<NavItem
+								item={item}
+								whatsappElementType="whatsapp_rodape"
+								className="transition hover:text-accent"
+								subpagesClassName="mt-2 flex flex-col gap-2 pl-3"
+							/>
+						</li>
+					))
+				}
+			</ul>
+		</nav>
+
+		<address class="not-italic">
+			<h2 class={TITULO}>Contato</h2>
+			<ul class="m-0 flex list-none flex-col gap-4 p-0 text-sm opacity-90">
+				{
+					settings?.address && (
+						<li class="flex items-start gap-3">
+							<Icone nome="local" class="mt-0.5 h-5 w-5 shrink-0 text-accent" />
+							<span class="whitespace-pre-line">{settings.address}</span>
+						</li>
+					)
+				}
+				{
+					telefone && (
+						<li class="flex items-center gap-3">
+							<Icone nome="telefone" class="h-5 w-5 shrink-0 text-accent" />
+							<a href={`tel:+55${telefone.replace(/\D/g, "")}`} class="hover:text-accent">
+								{settings?.phone}
+							</a>
+						</li>
+					)
+				}
+				{
+					email && (
+						<li class="flex items-center gap-3">
+							<Icone nome="email" class="h-5 w-5 shrink-0 text-accent" />
+							<a href={`mailto:${email}`} class="break-all hover:text-accent">
+								{settings?.email}
+							</a>
+						</li>
+					)
+				}
+			</ul>
+		</address>
+
+		{
+			!!settings?.socialLinks?.length && (
+				<div>
+					<h2 class={TITULO}>Redes sociais</h2>
+					<ul class="m-0 flex list-none gap-3 p-0">
+						{settings.socialLinks.map(({ _key, network, url }) => {
+							const rede = stegaClean(network);
+							const icone = iconeDaRede(rede);
+							return (
+								<li>
+									<a
+										href={stegaClean(url)}
+										target="_blank"
+										rel="noopener noreferrer"
+										aria-label={rede}
+										class="flex h-10 w-10 items-center justify-center rounded-full bg-footer-foreground/10 transition hover:bg-accent"
+									>
+										{icone ? <Icone nome={icone} class="h-5 w-5" /> : rede}
+									</a>
+								</li>
+							);
+						})}
+					</ul>
+				</div>
+			)
+		}
+	</div>
+	<div class="mx-auto max-w-site px-4">
+		<p class="m-0 border-t border-footer-foreground/10 py-6 text-xs opacity-60">
+			{copyright}
+		</p>
+	</div>
+	{
+		footer?.credit && (
+			<p class="m-0 border-t border-footer-foreground/10 py-5 text-center text-xs font-semibold tracking-[0.15em] text-accent uppercase">
+				{footer.credit}
+			</p>
+		)
+	}
+</footer>

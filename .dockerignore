@@ -1,0 +1,14 @@
+node_modules
+dist
+.astro
+.git
+.gitignore
+.gitattributes
+.env*
+!.env.example
+# O Dockerfile FICA no contexto de propósito: `bun test` roda no build da imagem
+# (estágio build) e a trava "todo import do boot.ts existe na imagem final" lê
+# este arquivo. Fora dele, o teste não teria o que conferir no build.
+.dockerignore
+*.md
+*.tsbuildinfo

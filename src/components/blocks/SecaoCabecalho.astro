@@ -1,0 +1,66 @@
+---
+import { stegaClean } from "@sanity/client/stega";
+import { textoSuave } from "@/lib/secao";
+
+/**
+ * Abertura do bloco: rótulo, título e texto. Sem nenhum dos três, não renderiza
+ * nada — e aí a seção não deixa um buraco de `mb-10` na tela.
+ *
+ * O rótulo (`eyebrow`) é a frase curta em caixa alta acima do título. O estilo
+ * mora em `.eyebrow` no `globals.css`, que já escurece a cor sobre fundo claro
+ * a partir do `data-touch` que a `Secao` emite.
+ *
+ * A primeira seção **com título** da página vira o `<h1>` (ver `PageBuilder`):
+ * por isso o `tituloPrincipal` chega de lá, e não de uma decisão do bloco.
+ */
+
+type Props = {
+	eyebrow?: string | null;
+	heading?: string | null;
+	text?: string | null;
+	touch?: string | null;
+	center?: boolean;
+	/** Primeira seção com título da página: vira `<h1>`. */
+	tituloPrincipal?: boolean;
+	/** Tamanho do título, quando o bloco pede menos que o `text-h2` padrão. */
+	tituloClasse?: string;
+};
+
+const {
+	eyebrow,
+	heading,
+	text,
+	touch,
+	center = false,
+	tituloPrincipal = false,
+	tituloClasse = "text-h2",
+} = Astro.props;
+
+const Titulo = tituloPrincipal ? "h1" : "h2";
+const suave = textoSuave(stegaClean(touch));
+const vazio = !eyebrow && !heading && !text;
+---
+
+{
+	!vazio && (
+		<header class={`mb-10 ${center ? "text-center" : ""}`}>
+			{eyebrow && (
+				<p class={`eyebrow m-0 ${center ? "justify-center" : ""}`}>
+					{eyebrow}
+				</p>
+			)}
+			{heading && (
+				<Titulo class={`${tituloClasse} leading-tight ${eyebrow ? "mt-4" : ""}`}>
+					{heading}
+				</Titulo>
+			)}
+			{text && (
+				<p
+					class={`mt-4 max-w-2xl ${center ? "mx-auto" : ""} ${suave}`}
+				>
+					{text}
+				</p>
+			)}
+		</header>
+	)
+}

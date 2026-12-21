@@ -1,0 +1,12 @@
+# LF em todo arquivo de texto, em qualquer SO: a imagem Docker é Linux.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.avif binary
+*.ico binary
+*.woff binary
+*.woff2 binary

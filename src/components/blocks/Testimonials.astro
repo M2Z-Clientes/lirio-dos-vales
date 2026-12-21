@@ -1,0 +1,62 @@
+---
+import { stegaClean } from "@sanity/client/stega";
+import type { Content } from "@/sanity/content";
+import { atributosDaImagem } from "../imagemProps";
+import type { SectionOf } from "../sections";
+import {
+	type SlideDeDepoimento,
+	TestimonialsCarousel,
+} from "../TestimonialsCarousel";
+import Secao from "./Secao.astro";
+
+/**
+ * Depoimentos. A casca é `.astro` (a seção, o rótulo); só o carrossel é ilha,
+ * `client:visible`: o JavaScript só baixa quando a seção chega na tela.
+ *
+ * O servidor resolve a foto (`atributosDaImagem`) e entrega à ilha só texto e
+ * atributos — a ilha não conhece Sanity.
+ */
+
+type Props = Content<SectionOf<"testimonials">> & {
+	tituloPrincipal?: boolean;
+};
+
+const { eyebrow, heading, items, touch, spacing, tituloPrincipal } =
+	Astro.props;
+
+const slides: SlideDeDepoimento[] = (items ?? []).map((item) => {
+	const atributos = atributosDaImagem({
+		image: item.image as never,
+		sizes: "(min-width: 1024px) 384px, 70vw",
+	});
+	return {
+		quote: stegaClean(item.quote) ?? "",
+		author: stegaClean(item.author) ?? "",
+		image: atributos
+			? {
+					src: atributos.src,
+					srcset: atributos.srcset,
+					sizes: atributos.sizes,
+					width: atributos.width,
+					height: atributos.height,
+					alt: atributos.alt,
+				}
+			: null,
+	};
+});
+const Titulo = tituloPrincipal ? "h1" : "h2";
+---
+
+<Secao touch={touch} spacing={spacing}>
+	{eyebrow && <p class="eyebrow m-0 mb-4">{eyebrow}</p>}
+	{
+		tituloPrincipal && heading ? (
+			<Titulo class="sr-only">{heading}</Titulo>
+		) : null
+	}
+	<TestimonialsCarousel
+		slides={slides}
+		titulo={tituloPrincipal ? null : stegaClean(heading)}
+		client:visible
+	/>
+</Secao>
